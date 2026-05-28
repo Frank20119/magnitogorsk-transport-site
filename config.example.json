@@ -1,0 +1,10 @@
+{
+  "telegram": {
+    "client_bot_token": "PASTE_TELEGRAM_BOT_TOKEN_HERE",
+    "channel_id": 0
+  },
+  "app": {
+    "password": "change-me",
+    "greeting": "Доброе утро, сэр!"
+  }
+}

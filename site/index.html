@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Транспорт Магнитогорска</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+    <link rel="stylesheet" href="./styles.css?v=20260528-gps-smooth">
+  </head>
+  <body>
+    <main class="transport-shell">
+      <section class="map-stage" aria-label="Карта транспорта Магнитогорска">
+        <div id="map" class="map"></div>
+
+        <header class="topbar">
+          <div class="brand">
+            <span class="brand__mark">МГ</span>
+            <div>
+              <h1>Транспорт Магнитогорска</h1>
+              <p id="statusText">Загрузка карты...</p>
+            </div>
+          </div>
+
+          <nav class="stop-switcher" aria-label="Быстрый выбор остановки">
+            <button class="stop-chip" data-preset="drama">Драмтеатр</button>
+            <button class="stop-chip" data-preset="green">Зелёная Долина</button>
+            <button class="stop-chip" data-preset="nezhny">Нежный</button>
+            <button class="stop-chip" data-preset="nezhny-village">Посёлок Нежный</button>
+          </nav>
+        </header>
+
+        <div class="map-tools">
+          <button id="fitCityBtn" class="icon-button" type="button" title="Весь город" aria-label="Показать весь город">
+            ⌖
+          </button>
+          <button id="refreshBtn" class="icon-button" type="button" title="Обновить" aria-label="Обновить данные">
+            ↻
+          </button>
+        </div>
+
+        <div class="legend" aria-label="Обозначения на карте">
+          <span><i class="legend-dot legend-dot--bus"></i>Автобусы</span>
+          <span><i class="legend-dot legend-dot--tram"></i>Трамваи</span>
+          <span><i class="legend-dot legend-dot--stop"></i>Остановки</span>
+        </div>
+      </section>
+
+      <aside class="side-panel" aria-label="Расписание и транспорт">
+        <section class="panel-card panel-card--hero">
+          <p class="eyebrow">Остановка</p>
+          <h2 id="selectedStopName">Выберите остановку</h2>
+          <p id="selectedStopDescription">Сверху справа доступны быстрые точки, а любую остановку можно открыть прямо на карте.</p>
+          <div id="stationDirections" class="direction-list"></div>
+        </section>
+
+        <section class="panel-card">
+          <div class="section-heading">
+            <h3>Ближайшие прибытия</h3>
+            <span id="forecastCount" class="counter">0</span>
+          </div>
+          <div id="forecastList" class="route-list">
+            <div class="empty-state">Прогноз появится после выбора остановки.</div>
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <div class="section-heading">
+            <h3>Маршруты остановки</h3>
+            <span id="routesCount" class="counter">0</span>
+          </div>
+          <div id="routesList" class="compact-list">
+            <div class="empty-state">Нет выбранной остановки.</div>
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <div class="section-heading">
+            <h3>Транспорт рядом</h3>
+            <span id="vehiclesCount" class="counter">0</span>
+          </div>
+          <div id="nearbyList" class="compact-list"></div>
+        </section>
+      </aside>
+    </main>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    ></script>
+    <script src="./app.js?v=20260528-gps-smooth"></script>
+  </body>
+</html>
