@@ -4,6 +4,7 @@ const REGION_ID = 74004;
 const WUID = 518062000668;
 const VEHICLE_REFRESH_MS = 8000;
 const VEHICLE_ANIMATION_MS = 7000;
+const VEHICLE_ROUTE_BATCH_SIZE = 20;
 const SNAP_DISTANCE_METERS = 2200;
 const HIDDEN_GENERAL_STOP_IDS = new Set([22, 76]);
 const CITY_CENTER = [53.407163, 58.980291];
@@ -183,9 +184,8 @@ async function refreshVehicles(forceStatus) {
   }
 
   try {
-    const rids = (state.routeIds.length ? state.routeIds : FALLBACK_ROUTE_IDS).join(",");
-    const data = await callSmartTransport("getVehiclesAnimation.php", { rids, curk: 0 });
-    const vehicles = (data.anims || [])
+    const data = await loadVehicleAnimations(state.routeIds.length ? state.routeIds : FALLBACK_ROUTE_IDS);
+    const vehicles = data.anims
       .filter((vehicle) => Number.isFinite(vehicle.lat) && Number.isFinite(vehicle.lng))
       .map(normalizeVehicle);
 
@@ -199,7 +199,8 @@ async function refreshVehicles(forceStatus) {
       renderRouteList();
     }
 
-    setStatus(`${vehicles.length} машин на линии · live ${formatTime(state.lastVehicleRefresh)}`);
+    const partialStatus = data.failedRouteIds.length ? ` · ${data.failedRouteIds.length} маршрутов без ответа` : "";
+    setStatus(`${vehicles.length} машин на линии · live ${formatTime(state.lastVehicleRefresh)}${partialStatus}`);
   } catch (error) {
     console.error(error);
     if (forceStatus) {
@@ -208,6 +209,56 @@ async function refreshVehicles(forceStatus) {
   } finally {
     state.vehicleRefreshInFlight = false;
   }
+}
+
+async function loadVehicleAnimations(routeIds) {
+  const ids = uniqueRouteIds(routeIds);
+  const result = { anims: [], failedRouteIds: [] };
+
+  for (let index = 0; index < ids.length; index += VEHICLE_ROUTE_BATCH_SIZE) {
+    const batch = ids.slice(index, index + VEHICLE_ROUTE_BATCH_SIZE);
+    const batchResult = await loadVehicleAnimationBatch(batch);
+    result.anims.push(...batchResult.anims);
+    result.failedRouteIds.push(...batchResult.failedRouteIds);
+  }
+
+  if (!result.anims.length && result.failedRouteIds.length === ids.length) {
+    throw new Error("Vehicle API failed for every route batch");
+  }
+
+  return result;
+}
+
+async function loadVehicleAnimationBatch(routeIds) {
+  try {
+    const data = await callSmartTransport("getVehiclesAnimation.php", {
+      rids: routeIds.join(","),
+      curk: 0,
+    });
+
+    return {
+      anims: Array.isArray(data.anims) ? data.anims : [],
+      failedRouteIds: [],
+    };
+  } catch (error) {
+    if (routeIds.length === 1) {
+      console.warn(`Не удалось обновить маршрут ${routeIds[0]}`, error);
+      return { anims: [], failedRouteIds: routeIds };
+    }
+
+    const middle = Math.ceil(routeIds.length / 2);
+    const left = await loadVehicleAnimationBatch(routeIds.slice(0, middle));
+    const right = await loadVehicleAnimationBatch(routeIds.slice(middle));
+
+    return {
+      anims: [...left.anims, ...right.anims],
+      failedRouteIds: [...left.failedRouteIds, ...right.failedRouteIds],
+    };
+  }
+}
+
+function uniqueRouteIds(routeIds) {
+  return Array.from(new Set(routeIds.map(Number).filter(Number.isFinite)));
 }
 
 function normalizeVehicle(vehicle) {
